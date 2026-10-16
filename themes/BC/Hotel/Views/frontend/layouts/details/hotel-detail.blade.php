@@ -67,19 +67,25 @@
                 <div class="value">	{{$row->check_out_time}} </div>
             </div>
         </div>
-        @if($translation->policy)
+        @php
+            $frontendPolicies = $translation->policy ?? $row->policy ?? [];
+            if (is_string($frontendPolicies)) {
+                $frontendPolicies = json_decode($frontendPolicies, true) ?? [];
+            }
+        @endphp
+        @if(!empty($frontendPolicies) && (is_array($frontendPolicies) || is_object($frontendPolicies)))
             <div class="row">
                 <div class="col-lg-4">
                     <div class="key">{{__("Hotel Policies")}}</div>
                 </div>
                 <div class="col-lg-8">
-                    @foreach($translation->policy as $key => $item)
+                    @foreach($frontendPolicies as $key => $item)
                         <div class="item @if($key > 1) d-none @endif">
                             <div class="strong">{{$item['title'] ?? ''}}</div>
-                            <div class="context">{!! $item['content'] !!}</div>
+                            <div class="context">{!! $item['content'] ?? '' !!}</div>
                         </div>
                     @endforeach
-                    @if( count($translation->policy) > 2)
+                    @if( count($frontendPolicies) > 2)
                         <div class="btn-show-all">
                             <span class="text">{{__("Show All")}}</span>
                             <i class="fa fa-caret-down"></i>

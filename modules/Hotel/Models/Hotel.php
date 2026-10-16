@@ -251,9 +251,12 @@ class Hotel extends Bookable
 
         //Service Fees for Vendor
         $total_service_fee = 0;
-        if (!empty($this->enable_service_fee) and !empty($list_service_fee = $this->service_fee)) {
-            $total_service_fee = $this->calculateServiceFees($list_service_fee, $total_before_fees, $total_guests);
-            $total += $total_service_fee;
+        if (!empty($this->enable_service_fee)) {
+            $list_service_fee = $this->normalizedServiceFees();
+            if (!empty($list_service_fee)) {
+                $total_service_fee = $this->calculateServiceFees($list_service_fee, $total_before_fees, $total_guests);
+                $total += $total_service_fee;
+            }
         }
 
         $booking = new $this->bookingClass();
@@ -573,15 +576,18 @@ class Hotel extends Bookable
                 $booking_data['buyer_fees'][] = $item;
             }
         }
-        if (!empty($this->enable_service_fee) and !empty($service_fee = $this->service_fee)) {
-            foreach ($service_fee as $item) {
-                $item['type_name'] = $item['name_' . app()->getLocale()] ?? $item['name'] ?? '';
-                $item['type_desc'] = $item['desc_' . app()->getLocale()] ?? $item['desc'] ?? '';
-                $item['price_type'] = '';
-                if (!empty($item['per_person']) and $item['per_person'] == 'on') {
-                    $item['price_type'] .= '/' . __('guest');
+        if (!empty($this->enable_service_fee)) {
+            $service_fee = $this->normalizedServiceFees();
+            if (!empty($service_fee)) {
+                foreach ($service_fee as $item) {
+                    $item['type_name'] = $item['name_' . app()->getLocale()] ?? $item['name'] ?? '';
+                    $item['type_desc'] = $item['desc_' . app()->getLocale()] ?? $item['desc'] ?? '';
+                    $item['price_type'] = '';
+                    if (!empty($item['per_person']) and $item['per_person'] == 'on') {
+                        $item['price_type'] .= '/' . __('guest');
+                    }
+                    $booking_data['buyer_fees'][] = $item;
                 }
-                $booking_data['buyer_fees'][] = $item;
             }
         }
         return $booking_data;

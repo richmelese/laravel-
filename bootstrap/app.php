@@ -29,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'booking/addEnquiry',
             'booking/addToCart',
             'booking/doCheckout',
+            // Admin module hotel attribute bulk edit
+            'admin/module/hotel/attribute/editAttrBulk',
+            '*/attribute/editAttrBulk',
+            '*/editAttrBulk',
             // SPA newsletter subscribe from another origin.
             'newsletter/subscribe',
             // Public contact JSON POST without first-party session (SPA / alternate origin).
@@ -54,6 +58,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // CORS for web routes (e.g. /user/hotel) when requested cross-origin from a local SPA.
         $middleware->web(prepend: [
             \Illuminate\Http\Middleware\HandleCors::class,
+        ]);
+
+        $middleware->web(replace: [
+            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class => \App\Http\Middleware\ValidateCsrfToken::class,
         ]);
 
         // Explicit Referrer-Policy (avoids "missing referrer policy" scanner noise; matches common browser defaults).

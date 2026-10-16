@@ -528,15 +528,111 @@
             return $out;
         }
 
+        /**
+         * `service_fee` normalized as an array of items with `name`, `price`, and `unit`.
+         * Some API clients/forms save `service_fee` as a scalar/number (e.g., 10 or "10")
+         * or a single associative object instead of a list of fee item arrays, which crashed
+         * foreach($service_fee) with "foreach() argument must be of type array|object, int given".
+         */
+        public function normalizedServiceFees(): array
+        {
+            if (empty($this->enable_service_fee)) {
+                return [];
+            }
+
+            $items = $this->service_fee;
+            if (is_string($items)) {
+                $decoded = json_decode($items, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $items = $decoded;
+                }
+            }
+
+            // If scalar/numeric (e.g. 10 or "10"), wrap it as a single fee item
+            if (is_numeric($items)) {
+                $val = (float) $items;
+                if ($val <= 0) {
+                    return [];
+                }
+                return [
+                    [
+                        'name' => __('Service Fee'),
+                        'desc' => '',
+                        'price' => $val,
+                        'unit' => !empty($this->service_fee_type) ? $this->service_fee_type : 'percent',
+                        'type' => 'one_time',
+                    ]
+                ];
+            }
+
+            if (!is_array($items) && !is_object($items)) {
+                if (!empty($this->service_fee_amount) && is_numeric($this->service_fee_amount)) {
+                    return [
+                        [
+                            'name' => __('Service Fee'),
+                            'desc' => '',
+                            'price' => (float) $this->service_fee_amount,
+                            'unit' => !empty($this->service_fee_type) ? $this->service_fee_type : 'percent',
+                            'type' => 'one_time',
+                        ]
+                    ];
+                }
+                return [];
+            }
+
+            $items = (array) $items;
+
+            // If associative array representing a single fee item
+            if (isset($items['price']) || isset($items['name'])) {
+                $items = [$items];
+            }
+
+            $out = [];
+            foreach ($items as $item) {
+                if (is_numeric($item)) {
+                    $val = (float) $item;
+                    if ($val > 0) {
+                        $out[] = [
+                            'name' => __('Service Fee'),
+                            'desc' => '',
+                            'price' => $val,
+                            'unit' => !empty($this->service_fee_type) ? $this->service_fee_type : 'percent',
+                            'type' => 'one_time',
+                        ];
+                    }
+                    continue;
+                }
+                if (!is_array($item) && !is_object($item)) {
+                    continue;
+                }
+                $item = (array) $item;
+                $price = is_numeric($item['price'] ?? null) ? (float) $item['price'] : 0;
+                if ($price <= 0 && empty($item['name'])) {
+                    continue;
+                }
+                $item['name'] = (string) ($item['name'] ?? __('Service Fee'));
+                $item['desc'] = (string) ($item['desc'] ?? '');
+                $item['price'] = $price;
+                $item['unit'] = !empty($item['unit']) ? $item['unit'] : (!empty($item['type']) && in_array($item['type'], ['percent', 'fixed']) ? $item['type'] : (!empty($this->service_fee_type) ? $this->service_fee_type : 'percent'));
+                $out[] = $item;
+            }
+
+            return $out;
+        }
+
         public function calculateServiceFees($list_buyer_fees , $amount , $guests){
             $total_amount_fee = 0;
-            if (!empty($list_buyer_fees)) {
+            if (!empty($list_buyer_fees) && (is_array($list_buyer_fees) || is_object($list_buyer_fees))) {
                 foreach ($list_buyer_fees as $item) {
+                    if (!is_array($item) && !is_object($item)) {
+                        continue;
+                    }
+                    $item = (array) $item;
                     //for Fixed
-                    $fee_price = $item['price'];
+                    $fee_price = is_numeric($item['price'] ?? null) ? (float) $item['price'] : 0;
                     // for Percent
                     if (!empty($item['unit']) and $item['unit'] == "percent") {
-                        $fee_price = ($amount / 100) * $item['price'];
+                        $fee_price = ($amount / 100) * $fee_price;
                     }
                     if (!empty($item['per_person']) and $item['per_person'] == "on") {
                         $total_amount_fee += $fee_price * $guests;

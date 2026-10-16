@@ -72,15 +72,21 @@
                 </div>
             </div>
             <div class="g-items">
-                @if(!empty($translation->policy))
-                    @foreach($translation->policy as $key=>$item)
+                @php
+                    $policyList = $translation->policy ?? $row->policy ?? [];
+                    if (is_string($policyList)) {
+                        $policyList = json_decode($policyList, true) ?? [];
+                    }
+                @endphp
+                @if(!empty($policyList) && (is_array($policyList) || is_object($policyList)))
+                    @foreach($policyList as $key=>$item)
                         <div class="item" data-number="{{$key}}">
                             <div class="row">
                                 <div class="col-md-5">
                                     <input type="text" name="policy[{{$key}}][title]" class="form-control" value="{{$item['title'] ?? ''}}" placeholder="{{__('Eg: What kind of foowear is most suitable ?')}}">
                                 </div>
                                 <div class="col-md-6">
-                                    <textarea name="policy[{{$key}}][content]" class="form-control" placeholder="...">{{$item['content']}}</textarea>
+                                    <textarea name="policy[{{$key}}][content]" class="form-control" placeholder="...">{{$item['content'] ?? ''}}</textarea>
                                 </div>
                                 <div class="col-md-1">
                                     <span class="btn btn-danger btn-sm btn-remove-item"><i class="fa fa-trash"></i></span>

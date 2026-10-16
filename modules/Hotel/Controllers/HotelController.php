@@ -168,6 +168,11 @@ class HotelController extends Controller
         }
 
         $translation = $row->translate();
+        if (empty($translation->title) && !empty($row->title)) $translation->title = $row->title;
+        if (empty($translation->content) && !empty($row->content)) $translation->content = $row->content;
+        if (empty($translation->policy) && !empty($row->policy)) $translation->policy = $row->policy;
+        if (empty($translation->address) && !empty($row->address)) $translation->address = $row->address;
+
         $relatedQuery = $row->getRelated();
         $hotel_related = $relatedQuery ? $relatedQuery->take(4)->get() : [];
         $review_list = $row->getReviewList();
@@ -203,6 +208,12 @@ class HotelController extends Controller
                 }, $gallery_ids);
             } else {
                 $rowData['gallery_urls'] = [];
+            }
+            if (empty($rowData['content']) && !empty($translation->content)) {
+                $rowData['content'] = $translation->content;
+            }
+            if (empty($rowData['policy']) && !empty($translation->policy)) {
+                $rowData['policy'] = $translation->policy;
             }
             $termIds = $row->terms()->pluck('term_id');
             $rowData['terms'] = $termIds->isNotEmpty()

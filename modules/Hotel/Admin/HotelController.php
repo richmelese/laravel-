@@ -208,6 +208,11 @@ class HotelController extends AdminController
             return redirect(route('hotel.admin.index'));
         }
         $translation = $row->translate($request->query('lang',get_main_lang()));
+        if (empty($translation->title) && !empty($row->title)) $translation->title = $row->title;
+        if (empty($translation->content) && !empty($row->content)) $translation->content = $row->content;
+        if (empty($translation->policy) && !empty($row->policy)) $translation->policy = $row->policy;
+        if (empty($translation->address) && !empty($row->address)) $translation->address = $row->address;
+
         if (!$this->hasPermission('hotel_manage_others')) {
             if ($row->author_id != Auth::id()) {
                 if ($this->isApiRequest($request)) {
