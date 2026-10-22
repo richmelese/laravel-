@@ -26,6 +26,18 @@ class News extends BaseModel
 
     protected $sitemap_type = 'page';
 
+    /**
+     * `gallery` is a comma-separated id list column; the React admin sends an array,
+     * which failed the save with "Array to string conversion" (so the image never stuck).
+     */
+    public function setGalleryAttribute($value)
+    {
+        if (is_array($value)) {
+            $value = implode(',', array_filter(array_map('intval', $value)));
+        }
+        $this->attributes['gallery'] = ($value === '' ? null : $value);
+    }
+
     public function getDetailUrlAttribute()
     {
         return url('news-' . $this->slug);
