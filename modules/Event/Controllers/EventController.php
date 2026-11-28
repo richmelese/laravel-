@@ -162,6 +162,7 @@ class EventController extends Controller
         ];
         // API/JSON response for /api/event/{slug}
         if ($request->wantsJson() || $request->is('api/*')) {
+            $row->setAttribute('host', $row->apiAuthorData());
             return response()->json([
                 'data' => [
                     'event'          => $row,

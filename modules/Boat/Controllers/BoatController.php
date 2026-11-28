@@ -158,6 +158,7 @@ class BoatController extends Controller
         ];
         // API/JSON response for /api/boat/{slug}
         if ($request->wantsJson() || $request->is('api/*')) {
+            $row->setAttribute('host', $row->apiAuthorData());
             return response()->json([
                 'data' => [
                     'boat'         => $row,

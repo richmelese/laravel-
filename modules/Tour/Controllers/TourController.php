@@ -207,6 +207,7 @@
                         ];
                     }
                 }
+                $row->setAttribute('host', $row->apiAuthorData());
                 return response()->json([
                     'data' => [
                         'attributes'    => $attributes,

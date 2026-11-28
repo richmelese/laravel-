@@ -451,8 +451,32 @@
                 $data["video"] = $this->video;
                 $data["enable_extra_price"] = $this->enable_extra_price ?? 0;
                 $data["extra_price"] = $this->extra_price ?? null;
+                $data["author"] = $this->apiAuthorData();
             }
             return $data;
+        }
+
+        /**
+         * Public owner (vendor/author) info for listing detail pages.
+         * Only non-sensitive fields: name, avatar, registration date.
+         */
+        public function apiAuthorData(): ?array
+        {
+            $authorId = (int) ($this->author_id ?? $this->create_user ?? 0);
+            if ($authorId <= 0) {
+                return null;
+            }
+            $user = User::query()->find($authorId);
+            if (!$user) {
+                return null;
+            }
+            // getDisplayName() prefers business_name, then first/last name, then name
+            return [
+                'id'           => $user->id,
+                'display_name' => trim($user->getDisplayName()) ?: null,
+                'avatar_url'   => $user->getAvatarUrl() ?: null,
+                'created_at'   => optional($user->created_at)->toIso8601String(),
+            ];
         }
 
         protected function resolveApiLocation(int $locationId): ?Location

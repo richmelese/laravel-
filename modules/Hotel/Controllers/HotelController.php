@@ -219,6 +219,7 @@ class HotelController extends Controller
             $rowData['terms'] = $termIds->isNotEmpty()
                 ? \Modules\Core\Models\Terms::whereIn('id', $termIds)->get(['id', 'name', 'attr_id'])->toArray()
                 : [];
+            $rowData['host'] = $row->apiAuthorData();
             return $this->sendSuccess([
                 'row' => $rowData,
                 'translation' => $translation,

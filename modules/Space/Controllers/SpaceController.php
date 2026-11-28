@@ -161,6 +161,7 @@ class SpaceController extends Controller
         ];
         // For API/JSON requests, return structured JSON instead of a view.
         if ($request->wantsJson() || $request->is('api/*')) {
+            $row->setAttribute('host', $row->apiAuthorData());
             return response()->json([
                 'data' => [
                     'space'          => $row,
