@@ -49,7 +49,90 @@ class SettingsApiController extends Controller
             ];
         }
 
-        return response()->json(['data' => $data]);
+        // Currency fields sit next to "data" (the admin SPA reads them from the top level).
+        return response()->json(array_merge(['data' => $data], $this->currencySettingsPayload()));
+    }
+
+    /**
+     * Main + extra currency settings in the shape the admin SPA sends/reads
+     * (main_currency, currency_format, thousand_separator, decimal_separator, decimals, extra_currencies).
+     */
+    protected function currencySettingsPayload(): array
+    {
+        $extras = [];
+        foreach (setting_item_array('extra_currency') as $item) {
+            if (empty($item['currency_main'])) {
+                continue;
+            }
+            $extras[] = [
+                'code' => strtoupper($item['currency_main']),
+                'format' => $item['currency_format'] ?? 'left',
+                'thousand_separator' => $item['currency_thousand'] ?? ',',
+                'decimal_separator' => $item['currency_decimal'] ?? '.',
+                'decimals' => (int) ($item['currency_no_decimal'] ?? 2),
+                'exchange_rate' => $item['rate'] ?? '',
+            ];
+        }
+
+        return [
+            'main_currency' => strtoupper((string) setting_item('currency_main', 'usd')),
+            'currency_format' => setting_item('currency_format', 'left'),
+            'thousand_separator' => setting_item('currency_thousand', ','),
+            'decimal_separator' => setting_item('currency_decimal', '.'),
+            'decimals' => (int) setting_item('currency_no_decimal', 0),
+            'extra_currencies' => $extras,
+        ];
+    }
+
+    /**
+     * Persist currency fields from the payment settings request into BookingCore's
+     * setting keys (currency_main, currency_format, ..., extra_currency). Returns saved keys.
+     */
+    protected function saveCurrencySettings(Request $request): array
+    {
+        $map = [
+            'main_currency' => 'currency_main',
+            'currency_format' => 'currency_format',
+            'thousand_separator' => 'currency_thousand',
+            'decimal_separator' => 'currency_decimal',
+            'decimals' => 'currency_no_decimal',
+        ];
+        $saved = [];
+        foreach ($map as $field => $settingKey) {
+            if (!$request->exists($field)) {
+                continue;
+            }
+            $val = $request->input($field);
+            if ($field === 'main_currency') {
+                $val = strtolower(trim((string) $val));
+                if ($val === '') {
+                    continue;
+                }
+            }
+            setting_update_item($settingKey, (string) ($val ?? ''));
+            $saved[] = $settingKey;
+        }
+
+        if ($request->exists('extra_currencies') && is_array($request->input('extra_currencies'))) {
+            $extras = [];
+            foreach ($request->input('extra_currencies') as $item) {
+                if (!is_array($item) || empty($item['code'])) {
+                    continue;
+                }
+                $extras[] = [
+                    'currency_main' => strtolower(trim((string) $item['code'])),
+                    'currency_format' => (string) ($item['format'] ?? 'left'),
+                    'currency_thousand' => (string) ($item['thousand_separator'] ?? ','),
+                    'currency_decimal' => (string) ($item['decimal_separator'] ?? '.'),
+                    'currency_no_decimal' => (string) ($item['decimals'] ?? '2'),
+                    'rate' => (string) ($item['exchange_rate'] ?? ''),
+                ];
+            }
+            setting_update_item('extra_currency', json_encode($extras));
+            $saved[] = 'extra_currency';
+        }
+
+        return $saved;
     }
 
     public function updatePayment(Request $request): JsonResponse
@@ -59,7 +142,7 @@ class SettingsApiController extends Controller
         }
 
         $gateways = get_payment_gateways();
-        $saved = [];
+        $saved = array_fill_keys($this->saveCurrencySettings($request), true);
 
         // Supports two request styles:
         // 1) Flat keys: { "g_chapa_enable": 1, "g_chapa_secret_key": "..." }
