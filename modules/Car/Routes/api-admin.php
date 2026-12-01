@@ -15,6 +15,13 @@ Route::group(['prefix' => 'car'], function () {
     // Select2 data for cars
     Route::get('/getForSelect2', 'CarController@getForSelect2')->name('api_admin.car.getForSelect2');
 
+    // Car categories
+    Route::get('/category', 'CategoryController@index')->name('api_admin.car.category.index');
+    Route::get('/category/edit/{id}', 'CategoryController@edit')->name('api_admin.car.category.edit');
+    Route::post('/category/store/{id}', 'CategoryController@store')->name('api_admin.car.category.store');
+    Route::get('/category/getForSelect2', 'CategoryController@getForSelect2')->name('api_admin.car.category.getForSelect2');
+    Route::post('/category/bulkEdit', 'CategoryController@bulkEdit')->name('api_admin.car.category.bulkEdit');
+
     Route::group(['prefix' => 'attribute'], function () {
         Route::get('/', 'AttributeController@index')->name('api_admin.car.attribute.index');
         Route::get('/edit/{id}', 'AttributeController@edit')->name('api_admin.car.attribute.edit');

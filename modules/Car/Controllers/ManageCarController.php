@@ -192,6 +192,11 @@ class ManageCarController extends FrontendController
         ];
 
         $row->fillByAttr($dataKeys,$request->input());
+        // Car category: only touch it when the form sends the field ("" clears it).
+        if ($request->exists('category_id')) {
+            $catId = (int) $request->input('category_id');
+            $row->category_id = $catId > 0 ? $catId : null;
+        }
 
         if(!auth()->user()->checkUserPlan() and $row->status == "publish") {
             return redirect(route('user.plan'));

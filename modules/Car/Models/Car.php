@@ -126,6 +126,11 @@ class Car extends Bookable
     }
 
 
+    public function category()
+    {
+        return $this->hasOne(CarCategory::class, "id", 'category_id')->with(['translation']);
+    }
+
     public function terms()
     {
         return $this->hasMany($this->carTermClass, "target_id");
@@ -874,6 +879,29 @@ class Car extends Bookable
             $this->filterAttrs($query, $request['attrs'], 'bc_car_term');
         }
 
+        $category_ids = $request['cat_id'] ?? $request['category_id'] ?? [];
+        if (!is_array($category_ids)) $category_ids = explode(',', (string) $category_ids);
+        $category_ids = array_values(array_filter(array_map('trim', $category_ids)));
+        if (!empty($category_ids)) {
+            $list_cat = CarCategory::where("status", "publish")
+                ->where(function ($q) use ($category_ids) {
+                    $q->whereIn('slug', $category_ids)->orWhereIn('id', $category_ids);
+                })->get();
+            if ($list_cat->isEmpty()) {
+                $query->whereRaw('1 = 0');
+            } else {
+                // Match any selected category, including its sub-categories.
+                $query->join('bc_car_category as ccat', 'ccat.id', '=', 'bc_cars.category_id')
+                    ->where(function ($q) use ($list_cat) {
+                        foreach ($list_cat as $cat) {
+                            $q->orWhere(function ($qq) use ($cat) {
+                                $qq->where('ccat._lft', '>=', $cat->_lft)->where('ccat._rgt', '<=', $cat->_rgt);
+                            });
+                        }
+                    });
+            }
+        }
+
         $review_scores = $request["review_score"] ?? "";
         if (is_array($review_scores)) $review_scores = array_filter($review_scores);
         if (!empty($review_scores) && count($review_scores)) {
@@ -933,7 +961,7 @@ class Car extends Bookable
             $query->where('max_guests', '>=', $max_guests);
         }
 
-        return $query->with(['location', 'hasWishList', 'translation']);
+        return $query->with(['location', 'hasWishList', 'translation', 'category']);
     }
 
     public function dataForApi($forSingle = false)
@@ -943,6 +971,8 @@ class Car extends Bookable
         $data['gear'] = $this->gear;
         $data['baggage'] = $this->baggage;
         $data['door'] = $this->door;
+        $data['category_id'] = $this->category_id;
+        $data['category'] = $this->apiCategoryData();
         if ($forSingle) {
             $data['review_score'] = $this->getReviewDataAttribute();
             $data['review_stats'] = $this->getReviewStats();
@@ -971,6 +1001,14 @@ class Car extends Bookable
         return "\Modules\Car\Controllers\AvailabilityController";
     }
 
+    public function apiCategoryData(): ?array
+    {
+        if (empty($this->category_id)) {
+            return null;
+        }
+        return CarCategory::findForApi($this->category_id);
+    }
+
     static public function getFiltersSearch()
     {
         $min_max_price = self::getMinMaxPrice();
@@ -990,9 +1028,15 @@ class Car extends Bookable
                 "max" => "5",
             ],
             [
+                "title"    => __("Car Category"),
+                "field"    => "cat_id",
+                "position" => "3",
+                "data" => CarCategory::getPublishedForApi()
+            ],
+            [
                 "title"    => __("Attributes"),
                 "field"    => "terms",
-                "position" => "3",
+                "position" => "4",
                 "data" => Attributes::getAllAttributesForApi("car")
             ]
         ];

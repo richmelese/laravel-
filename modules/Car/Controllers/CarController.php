@@ -105,6 +105,7 @@ class CarController extends Controller
             'data' => [
                 'price' => $this->carClass::getMinMaxPrice(),
                 'attributes' => Attributes::getAllAttributesForApi('car'),
+                'categories' => \Modules\Car\Models\CarCategory::getPublishedForApi(),
             ],
         ]);
     }
@@ -132,7 +133,7 @@ class CarController extends Controller
         $car_related = [];
         $location_id = $row->location_id;
         if (!empty($location_id)) {
-            $car_related = $this->carClass::where('location_id', $location_id)->where("status", "publish")->take($this->limitRelated ?? 4)->whereNotIn('id', [$row->id])->with(['location','translation','hasWishList'])->get();
+            $car_related = $this->carClass::where('location_id', $location_id)->where("status", "publish")->take($this->limitRelated ?? 4)->whereNotIn('id', [$row->id])->with(['location','translation','hasWishList','category'])->get();
         }
         $review_list = $row->getReviewList();
         $data = [
@@ -159,6 +160,7 @@ class CarController extends Controller
         // API/JSON response for /api/car/{slug}
         if ($request->wantsJson() || $request->is('api/*')) {
             $row->setAttribute('host', $row->apiAuthorData());
+            $row->setAttribute('category', $row->apiCategoryData());
             return response()->json([
                 'data' => [
                     'car'          => $row,
