@@ -199,6 +199,14 @@ class ManageCarController extends FrontendController
         }
 
         if(!auth()->user()->checkUserPlan() and $row->status == "publish") {
+            if (($request->wantsJson() || $request->bearerToken())) {
+                return response()->json([
+                    'status'  => false,
+                    'code'    => 'plan_required',
+                    'message' => __('You need an active vendor plan to add or publish cars. Choose a plan in My Plan, or contact the admin.'),
+                    'redirect'=> route('user.plan'),
+                ], 403);
+            }
             return redirect(route('user.plan'));
         }
 
@@ -211,12 +219,22 @@ class ManageCarController extends FrontendController
             do_action(Hook::AFTER_SAVING,$row,$request);
             if($id > 0 ){
                 event(new UpdatedServiceEvent($row));
+                if (($request->wantsJson() || $request->bearerToken())) {
+                    return response()->json(['status' => true, 'message' => __('Car updated'), 'data' => ['id' => $row->id]]);
+                }
                 return back()->with('success',  __('Car updated') );
             }else{
                 event(new CreatedServicesEvent($row));
+                if (($request->wantsJson() || $request->bearerToken())) {
+                    return response()->json(['status' => true, 'message' => __('Car created'), 'data' => ['id' => $row->id]]);
+                }
                 return redirect(route('car.vendor.edit',['id'=>$row->id]))->with('success', __('Car created') );
             }
         }
+        if (($request->wantsJson() || $request->bearerToken())) {
+            return response()->json(['status' => false, 'message' => __('Could not save the car. Please try again.')], 500);
+        }
+        return back()->with('error', __('Could not save the car. Please try again.'));
     }
 
     public function saveTerms($row, $request)

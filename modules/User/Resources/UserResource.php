@@ -14,6 +14,8 @@ class UserResource extends BaseJsonResource
             'email'=>$this->email,
             'avatar_url'=>$this->avatar_url,
             'display_name'=>$this->display_name,
+            // True when verified, or when email verification is switched off in settings.
+            'email_verified'=>$this->hasVerifiedEmail(),
             'billing'=>$this->whenNeed('address',function(){
                 return $this->billing_address ?? [];
             }),

@@ -94,7 +94,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Sanctum Middleware
         $middleware->statefulApi();
-        $middleware->throttleApi();
+        // Global API rate limit (60 req/min) removed: the SPA's admin/vendor pages and the car
+        // listing make many calls per minute and users got "Too Many Attempts" (429).
+        // Brute-force protection stays on the sensitive routes themselves
+        // (login: throttle:login = 5/min, password reset / OTP: throttle:10,1 / 6,1).
+        // $middleware->throttleApi();
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (AuthenticationException $exception, Request $request) {

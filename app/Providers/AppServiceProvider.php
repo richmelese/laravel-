@@ -146,6 +146,15 @@ class AppServiceProvider extends ServiceProvider
         if (!empty(setting_item('email_password'))) {
             Config::set('mail.mailers.smtp.password', setting_item("email_password"));
         }
+        // "From" address/name from Admin → Email Settings (were saved but never applied,
+        // so mail kept using .env MAIL_FROM_*). Gmail/most SMTP servers require the
+        // from-address to match (or be an alias of) the SMTP username.
+        if (!empty(setting_item('email_from_address'))) {
+            Config::set('mail.from.address', setting_item('email_from_address'));
+        }
+        if (!empty(setting_item('email_from_name'))) {
+            Config::set('mail.from.name', setting_item('email_from_name'));
+        }
 
         // Pusher
         if (!empty(setting_item('broadcast_driver'))) {

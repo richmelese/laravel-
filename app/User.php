@@ -402,6 +402,20 @@ class User extends Authenticatable implements MustVerifyEmail
         return parent::query()->whereIn('verify_submit_status', ['new', 'partial'])->count(['id']);
     }
 
+    /**
+     * When "verify email on register" is switched off in settings, nobody is asked to
+     * verify — otherwise the `verified` middleware blocks users (e.g. vendors on
+     * /user/car/*) with a verification email the site will never send.
+     * When it is on, the normal email_verified_at check applies (admin can verify manually).
+     */
+    public function hasVerifiedEmail()
+    {
+        if (!setting_verify_email_register_enabled()) {
+            return true;
+        }
+        return parent::hasVerifiedEmail();
+    }
+
     public function sendEmailVerificationNotification()
     {
         $mustVerify = setting_verify_email_register_enabled();

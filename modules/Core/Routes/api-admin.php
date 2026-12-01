@@ -61,6 +61,7 @@ Route::group(['prefix' => 'settings'], function () {
     Route::get('/email', 'SettingsApiController@email')->name('api_admin.settings.email');
     Route::put('/email', 'SettingsApiController@updateEmail')->name('api_admin.settings.email.update');
     Route::patch('/email', 'SettingsApiController@updateEmail')->name('api_admin.settings.email.patch');
+    Route::post('/email/test', 'SettingsApiController@testEmail')->name('api_admin.settings.email.test');
     Route::get('/sms', 'SettingsApiController@sms')->name('api_admin.settings.sms');
     Route::put('/sms', 'SettingsApiController@updateSms')->name('api_admin.settings.sms.update');
     Route::patch('/sms', 'SettingsApiController@updateSms')->name('api_admin.settings.sms.patch');

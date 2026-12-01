@@ -336,6 +336,63 @@ class SettingsApiController extends Controller
         return $this->updateSettingsGroup($request, 'email');
     }
 
+    /**
+     * POST /api-admin/settings/email/test { "to": "someone@example.com" }
+     * Sends a plain test email with the saved mail settings and returns the real
+     * SMTP error when it fails (instead of failing silently on registration, bookings…).
+     */
+    public function testEmail(Request $request): JsonResponse
+    {
+        if ($permission = $this->checkPermission()) {
+            return $permission;
+        }
+
+        $to = trim((string) $request->input('to', ''));
+        if ($to === '') {
+            $to = (string) (setting_item('admin_email') ?: optional($request->user())->email);
+        }
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return response()->json(['message' => __('Enter a valid email address to send the test to.')], 422);
+        }
+
+        $mailer = (string) config('mail.default');
+        try {
+            \Illuminate\Support\Facades\Mail::raw(
+                __("This is a test email from :site. If you received it, your email settings work.", ['site' => setting_item('site_title', config('app.name'))]),
+                function ($message) use ($to) {
+                    $message->to($to)->subject(__('Test email from :site', ['site' => setting_item('site_title', config('app.name'))]));
+                }
+            );
+        } catch (\Throwable $e) {
+            $error = $e->getMessage();
+            $hint = null;
+            if (stripos($error, '535') !== false || stripos($error, 'Username and Password not accepted') !== false
+                || stripos($error, 'BadCredentials') !== false) {
+                $hint = __('The SMTP username/password was rejected. For Gmail, turn on 2-Step Verification and use a 16-character App Password (Google Account → Security → App passwords), not your normal password.');
+            } elseif (stripos($error, 'Connection could not be established') !== false || stripos($error, 'timed out') !== false) {
+                $hint = __('Could not connect to the SMTP server. Check host and port (Gmail: smtp.gmail.com, port 465 + SSL or 587 + TLS) and that your server allows outgoing SMTP.');
+            }
+            // 200 so the admin UI can show the full SMTP error + hint.
+            return response()->json([
+                'sent'    => false,
+                'message' => __('Test email failed.'),
+                'error'   => $error,
+                'hint'    => $hint,
+                'mailer'  => $mailer,
+            ]);
+        }
+
+        $note = in_array($mailer, ['log', 'array'], true)
+            ? __('Mail driver is ":driver", so the email was written to the log instead of being sent. Set Email Driver to SMTP.', ['driver' => $mailer])
+            : null;
+
+        return response()->json([
+            'message' => $note ?: __('Test email sent to :to. Check the inbox (and spam folder).', ['to' => $to]),
+            'mailer'  => $mailer,
+            'sent'    => $note === null,
+        ]);
+    }
+
     public function sms(): JsonResponse
     {
         return $this->respondSettingsGroup('sms');

@@ -437,6 +437,13 @@ class AuthController extends Controller
         $user = auth()->user();
 
         $user['profile_image'] = null;
+        // True when verified, or when email verification is switched off in settings.
+        $user['email_verified'] = $user->hasVerifiedEmail();
+        // Role permission codes (e.g. "event_view") so the SPA can hide menus the user
+        // cannot use. Non-admins cannot read /api-admin/role/permission-matrix.
+        $user['permissions'] = $user->role
+            ? $user->role->permissions()->pluck('permission')->values()->all()
+            : [];
 
         if(!empty($user['avatar_id'])){
             $user['avatar_url'] = get_file_url($user['avatar_id'],'full');

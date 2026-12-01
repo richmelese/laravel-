@@ -169,10 +169,16 @@ class UserController extends AdminController
             'vendor_commission_amount'=>$request->input('vendor_commission_amount'),
         ];
         $row->role_id = $request->input('role_id');
-        if($request->input('is_email_verified')){
-            if(!$row->email_verified_at) $row->email_verified_at = date('Y-m-d H:i:s');
-        }else{
-            $row->email_verified_at = null;
+        // Admin "Email verified?" — the add form sends is_email_verified, the edit form
+        // sends email_verified. Only change it when one of them is present.
+        $verifyKey = $request->exists('is_email_verified') ? 'is_email_verified'
+            : ($request->exists('email_verified') ? 'email_verified' : null);
+        if ($verifyKey !== null) {
+            if (filter_var($request->input($verifyKey), FILTER_VALIDATE_BOOLEAN)) {
+                if (!$row->email_verified_at) $row->email_verified_at = date('Y-m-d H:i:s');
+            } else {
+                $row->email_verified_at = null;
+            }
         }
 
         $row->fillByAttr(array_keys($data),$data);
