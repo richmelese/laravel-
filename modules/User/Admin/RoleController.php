@@ -80,7 +80,8 @@ class RoleController extends AdminController
             'name' => 'required',
             'code' => [
                 'required',
-                'alpha',
+                'alpha_dash:ascii',
+                'max:191',
             ],
         ];
         if ($id > 0) {

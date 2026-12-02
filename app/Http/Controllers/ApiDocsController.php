@@ -561,7 +561,7 @@ HTML;
                             'required' => ['name', 'code'],
                             'properties' => [
                                 'name' => ['type' => 'string', 'example' => 'Administrator'],
-                                'code' => ['type' => 'string', 'description' => 'Letters only (`alpha` rule).', 'example' => 'admin'],
+                                'code' => ['type' => 'string', 'description' => 'Letters, numbers, dashes and underscores (`alpha_dash:ascii` rule).', 'example' => 'tour_guide'],
                                 'permissions' => [
                                     'type' => 'array',
                                     'items' => ['type' => 'string'],

@@ -43,6 +43,9 @@ Route::group(['prefix' => 'settings'], function () {
     Route::get('/user', 'SettingsApiController@user')->name('api_admin.settings.user');
     Route::put('/user', 'SettingsApiController@updateUser')->name('api_admin.settings.user.update');
     Route::patch('/user', 'SettingsApiController@updateUser')->name('api_admin.settings.user.patch');
+    Route::get('/user-plans', 'SettingsApiController@userPlans')->name('api_admin.settings.user_plans');
+    Route::put('/user-plans', 'SettingsApiController@updateUserPlans')->name('api_admin.settings.user_plans.update');
+    Route::patch('/user-plans', 'SettingsApiController@updateUserPlans')->name('api_admin.settings.user_plans.patch');
     Route::get('/vendor', 'SettingsApiController@vendor')->name('api_admin.settings.vendor');
     Route::put('/vendor', 'SettingsApiController@updateVendor')->name('api_admin.settings.vendor.update');
     Route::patch('/vendor', 'SettingsApiController@updateVendor')->name('api_admin.settings.vendor.patch');

@@ -276,6 +276,16 @@ class SettingsApiController extends Controller
         return $this->updateSettingsGroup($request, 'user');
     }
 
+    public function userPlans(): JsonResponse
+    {
+        return $this->respondSettingsGroup('user_plans');
+    }
+
+    public function updateUserPlans(Request $request): JsonResponse
+    {
+        return $this->updateSettingsGroup($request, 'user_plans');
+    }
+
     public function vendor(): JsonResponse
     {
         return $this->respondSettingsGroup('vendor');
