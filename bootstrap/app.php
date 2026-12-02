@@ -67,6 +67,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Explicit Referrer-Policy (avoids "missing referrer policy" scanner noise; matches common browser defaults).
         $middleware->web(append: [
             \App\Http\Middleware\SetReferrerPolicy::class,
+            // JSON/Bearer requests get a 402 instead of a silent redirect to "My plan".
+            \App\Http\Middleware\JsonPlanRequired::class,
         ]);
 
         $middleware->web([

@@ -95,6 +95,19 @@ class Role extends BaseModel
         }
     }
 
+    /**
+     * Vendor role: the built-in "vendor" role, or any custom role (e.g. "Event") with the vendor
+     * dashboard but not the admin one. Same rule as User::isVendorUser().
+     */
+    public function isVendorRole(): bool
+    {
+        if ((int) $this->id === 2 || strtolower((string) $this->code) === 'vendor') {
+            return true;
+        }
+
+        return $this->hasPermission('dashboard_vendor_access') && !$this->hasPermission('dashboard_access');
+    }
+
     public function permissions(){
         return $this->hasMany(RolePermission::class,'role_id');
     }

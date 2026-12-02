@@ -110,7 +110,10 @@ class RoleController extends AdminController
         $rows = Role::query()->orderBy('id', 'desc')->paginate($perPage);
         if ($this->isApiRequest($request)) {
             return response()->json([
-                'data' => $rows->items(),
+                // is_vendor_role lets the user form show vendor fields for custom vendor roles too.
+                'data' => collect($rows->items())->map(function (Role $role) {
+                    return array_merge($role->toArray(), ['is_vendor_role' => $role->isVendorRole()]);
+                })->values(),
                 'meta' => [
                     'current_page' => $rows->currentPage(),
                     'per_page'     => $rows->perPage(),

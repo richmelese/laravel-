@@ -536,6 +536,38 @@ class User extends Authenticatable implements MustVerifyEmail
         }
     }
 
+    /**
+     * Whether this user is a vendor: the built-in vendor role (id 2 / code "vendor"), or any
+     * other role (e.g. a custom "Event" role) that has the vendor dashboard but not the admin one.
+     */
+    public function isVendorUser(): bool
+    {
+        if ((int) $this->role_id === 2) {
+            return true;
+        }
+        $code = strtolower((string) optional($this->role)->code);
+        if ($code === 'vendor') {
+            return true;
+        }
+
+        return $this->hasPermission('dashboard_vendor_access') && !$this->hasPermission('dashboard_access');
+    }
+
+    /**
+     * Role ids whose plans this user may see and buy: their own role, plus the built-in vendor
+     * role's plans when they are a vendor (so custom vendor roles can use the standard plans).
+     */
+    public function planRoleIds(): array
+    {
+        $ids = [(int) $this->role_id];
+        if ($this->isVendorUser()) {
+            $vendorRoleId = (int) (\Modules\User\Models\Role::query()->where('code', 'vendor')->value('id') ?: 2);
+            $ids[] = $vendorRoleId;
+        }
+
+        return array_values(array_unique($ids));
+    }
+
     public function checkUserPlan()
     {
 

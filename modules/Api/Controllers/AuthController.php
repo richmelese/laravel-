@@ -444,6 +444,8 @@ class AuthController extends Controller
         $user['permissions'] = $user->role
             ? $user->role->permissions()->pluck('permission')->values()->all()
             : [];
+        // Vendor = built-in vendor role or any custom role with the vendor (not admin) dashboard.
+        $user['is_vendor'] = $user->isVendorUser();
 
         if(!empty($user['avatar_id'])){
             $user['avatar_url'] = get_file_url($user['avatar_id'],'full');

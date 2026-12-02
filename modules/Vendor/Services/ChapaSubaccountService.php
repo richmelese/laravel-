@@ -17,19 +17,16 @@ use Modules\User\Models\User;
 class ChapaSubaccountService
 {
     /**
-     * Whether this user is treated as a vendor for Chapa settlement (role id 2
-     * or role code "vendor").
+     * Whether this user is treated as a vendor for Chapa settlement (role id 2,
+     * role code "vendor", or a custom vendor role — see User::isVendorUser()).
      */
     public function isVendorForChapaSettlement(User $user): bool
     {
-        if ((int) $user->role_id === 2) {
-            return true;
-        }
         $user->unsetRelation('role');
         $user->loadMissing('role');
-        $code = strtolower((string) ($user->role->code ?? ''));
 
-        return $code === 'vendor';
+        // Built-in vendor role, or a custom vendor role (vendor dashboard without admin access).
+        return $user->isVendorUser();
     }
 
     /**

@@ -25,7 +25,8 @@ class PlanController extends FrontendController
         if (!auth()->check()) {
             return redirect(route('login'));
         }
-        $plans = Plan::query()->where('role_id',auth()->user()->role_id)->whereStatus('publish')->get();
+        // Custom vendor roles (e.g. "Event") also see the vendor plans.
+        $plans = Plan::query()->whereIn('role_id', auth()->user()->planRoleIds())->whereStatus('publish')->get();
         $data = ['page_title' => __('Pricing Packages'), 'plans' => $plans, 'user' => auth()->user(),];
         return view("User::frontend.plan.index", $data);
     }
@@ -65,7 +66,7 @@ class PlanController extends FrontendController
         $plan_page = route('plan');
         $gateways = get_available_gateways();
 
-        if ($user->role_id != $plan->role_id) {
+        if (!in_array((int) $plan->role_id, $user->planRoleIds(), true)) {
             return redirect()->to($plan_page)->with("warning", __("This plan is not suitable for your role."));
         }
 

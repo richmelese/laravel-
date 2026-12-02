@@ -56,6 +56,8 @@ class UserController extends AdminController
         $payload = $user->toArray();
         $payload['avatar_id'] = $user->avatar_id ? (int) $user->avatar_id : null;
         $payload['avatar_url'] = $user->getAvatarUrl();
+        // Built-in or custom vendor role (e.g. "Event") — the edit form shows vendor fields for it.
+        $payload['is_vendor'] = $user->isVendorUser();
 
         return $payload;
     }
