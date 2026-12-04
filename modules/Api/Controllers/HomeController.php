@@ -36,4 +36,23 @@ class HomeController extends Controller
             ]
         );
     }
+
+    /**
+     * GET /api/map-settings — public map options for location pickers (vendor and admin forms).
+     * Only what the browser already needs to draw the map; no other settings are exposed.
+     */
+    public function mapSettings()
+    {
+        return response()->json([
+            'data' => [
+                'settings' => [
+                    'map_provider'     => setting_item('map_provider', 'osm'),
+                    'map_gmap_key'     => setting_item('map_gmap_key', ''),
+                    'map_lat_default'  => setting_item('map_lat_default', ''),
+                    'map_lng_default'  => setting_item('map_lng_default', ''),
+                    'map_zoom_default' => setting_item('map_zoom_default', ''),
+                ],
+            ],
+        ]);
+    }
 }

@@ -33,6 +33,7 @@ Route::group(['middleware' => 'api'],function(){
 
 /* Layout HomePage */
 Route::get('home-page','HomeController@index')->middleware('api')->name('api.get_home_layout');
+Route::get('map-settings','HomeController@mapSettings')->middleware('api')->name('api.map_settings');
 
 Route::post('forgot-password', 'AuthController@forgotPassword');
 Route::post('reset-password', 'AuthController@resetPassword');
