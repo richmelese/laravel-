@@ -167,7 +167,7 @@ HTML;
         return [
             'openapi' => '3.0.3',
             'info' => [
-                'title' => config('app.name', 'Booking Core API'),
+                'title' => config('app.name', 'Tonetor API'),
                 'version' => config('app.version', '1.0.0'),
                 'description' => 'Auto-generated API documentation. For **`api-admin`** routes, choose the **`api-admin`** server below and send `Authorization: Bearer <token>`. After route changes, run `php artisan cache:clear` or open `/api/openapi.json?refresh=1` (debug only) to refresh this spec.',
             ],
