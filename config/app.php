@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Public React site; used for links in emails (e.g. the reset-password page).
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', 'https://tonetor.com'), '/'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\Api\Models\TelebirrAccount;
 use Modules\Booking\Services\TelebirrService;
+use Modules\User\Emails\PasswordChangedEmail;
 use Modules\User\Emails\ResetPasswordToken;
 use Modules\User\Events\SendMailUserRegistered;
 use Modules\User\Resources\UserResource;
@@ -518,8 +519,22 @@ class AuthController extends Controller
 
         // Invalidate all Tokens
         $user->tokens()->delete();
+        $this->sendPasswordChangedEmail($user);
 
         return $this->sendSuccess(['message'=>__("Password updated. Please re-login"),'code'=>"need_relogin"]);
+    }
+
+    /** "Your password was changed" notice; never blocks the password change itself. */
+    protected function sendPasswordChangedEmail($user): void
+    {
+        if (!PasswordChangedEmail::enabled() || empty($user->email)) {
+            return;
+        }
+        try {
+            Mail::to($user->email)->send(new PasswordChangedEmail($user));
+        } catch (Throwable $e) {
+            Log::error('Password changed email failed: '.$e->getMessage(), ['exception' => $e]);
+        }
     }
 
     public function forgotPassword(Request $request)
@@ -539,9 +554,16 @@ class AuthController extends Controller
 
         $token = rand(100000, 999999);
 
+        // One active code per email (email is the table's primary key): a new request replaces the old code.
+        \App\Models\PasswordReset::where('email', $user->email)->delete();
         \App\Models\PasswordReset::create(['email'=>$user->email,'token'=>$token]);
 
-        Mail::to($user->email)->send(new ResetPasswordToken($token, $user,true));
+        try {
+            Mail::to($user->email)->send(new ResetPasswordToken($token, $user,true));
+        } catch (Throwable $e) {
+            Log::error('Forgot password email failed: '.$e->getMessage(), ['exception' => $e]);
+            return $this->sendError(__('We could not send the reset email. Please try again later.'), ['code' => 'mail_failed']);
+        }
         return $this->sendSuccess(['message'=>__("We have e-mailed your password token")]);
 
     }
@@ -577,7 +599,8 @@ class AuthController extends Controller
 
         $user->password = Hash::make($request->input('password'));
         if($user->save()){
-            \App\Models\PasswordReset::where('email',$user->email)->where('token',$request->input('token'))->delete();
+            \App\Models\PasswordReset::where('email',$user->email)->delete();
+            $this->sendPasswordChangedEmail($user);
             return $this->sendSuccess(['message'=>"Reset password success!"]);
         }
         return $this->sendError(__('Reset password fail!'));

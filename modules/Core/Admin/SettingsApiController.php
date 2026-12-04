@@ -413,6 +413,73 @@ class SettingsApiController extends Controller
         return $this->updateSettingsGroup($request, 'sms');
     }
 
+    /**
+     * GET /api-admin/settings/general — the "General Settings" page (site info, language,
+     * homepage, header & footer, contact page), plus the option lists that page needs.
+     */
+    public function general(): JsonResponse
+    {
+        $response = $this->respondSettingsGroup('general');
+        if ($response->getStatusCode() !== 200) {
+            return $response;
+        }
+
+        $payload = $response->getData(true);
+        $settings = $payload['data']['settings'] ?? [];
+        if (($settings['date_format'] ?? '') === '') {
+            $settings['date_format'] = 'm/d/Y';
+        }
+        if (($settings['page_contact_title'] ?? '') === '') {
+            $settings['page_contact_title'] = "We'd love to hear from you";
+        }
+        if (($settings['page_contact_sub_title'] ?? '') === '') {
+            $settings['page_contact_sub_title'] = "Send us a message and we'll respond as soon as possible";
+        }
+        $payload['data']['settings'] = $settings;
+
+        $timezones = [];
+        foreach ((array) generate_timezone_list() as $value => $label) {
+            $timezones[] = ['value' => (string) $value, 'label' => (string) $label];
+        }
+
+        $languages = [];
+        if (class_exists(\Modules\Language\Models\Language::class)) {
+            foreach (\Modules\Language\Models\Language::getActive() as $lang) {
+                $languages[] = ['locale' => $lang->locale, 'name' => $lang->name];
+            }
+        }
+
+        $pages = [];
+        if (class_exists(\Modules\Page\Models\Page::class)) {
+            $pages = \Modules\Page\Models\Page::query()
+                ->select(['id', 'title'])
+                ->orderBy('title')
+                ->limit(500)
+                ->get()
+                ->map(fn ($p) => ['id' => $p->id, 'title' => $p->title])
+                ->all();
+        }
+
+        $media = [];
+        foreach (['logo_id', 'site_favicon', 'page_contact_image'] as $key) {
+            $media[$key] = !empty($settings[$key]) ? get_file_url($settings[$key], 'full') : null;
+        }
+
+        $payload['data']['options'] = [
+            'timezones' => $timezones,
+            'languages' => $languages,
+            'pages'     => $pages,
+            'media'     => $media,
+        ];
+
+        return response()->json($payload);
+    }
+
+    public function updateGeneral(Request $request): JsonResponse
+    {
+        return $this->updateSettingsGroup($request, 'general');
+    }
+
     public function support(): JsonResponse
     {
         return $this->respondSettingsGroup('support');

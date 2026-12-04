@@ -242,6 +242,7 @@ class ManageCarController extends FrontendController
             $row->category_id = $catId > 0 ? $catId : null;
         }
 
+        \App\Support\VendorServiceStatus::apply($row, $request, 'car_vendor_create_service_must_approved_by_admin');
         if(!auth()->user()->checkUserPlan() and $row->status == "publish") {
             if (($request->wantsJson() || $request->bearerToken())) {
                 return response()->json([

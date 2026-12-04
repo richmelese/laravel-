@@ -10,6 +10,9 @@ Route::group(['prefix' => 'notifications'], function () {
 });
 
 Route::group(['prefix' => 'settings'], function () {
+    Route::get('/general', 'SettingsApiController@general')->name('api_admin.settings.general');
+    Route::put('/general', 'SettingsApiController@updateGeneral')->name('api_admin.settings.general.update');
+    Route::patch('/general', 'SettingsApiController@updateGeneral')->name('api_admin.settings.general.patch');
     Route::get('/payment', 'SettingsApiController@payment')->name('api_admin.settings.payment');
     Route::put('/payment', 'SettingsApiController@updatePayment')->name('api_admin.settings.payment.update');
     Route::patch('/payment', 'SettingsApiController@updatePayment')->name('api_admin.settings.payment.patch');

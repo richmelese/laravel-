@@ -24,14 +24,10 @@ class JsonPlanRequired
         if (!$request->expectsJson() && !$request->bearerToken()) {
             return $response;
         }
-        if (!\Route::has('user.plan')) {
-            return $response;
-        }
-
-        $planPath = parse_url(route('user.plan'), PHP_URL_PATH);
+        $planPath = \Route::has('user.plan') ? parse_url(route('user.plan'), PHP_URL_PATH) : null;
         $targetPath = parse_url($response->getTargetUrl(), PHP_URL_PATH);
         if (!$planPath || $planPath !== $targetPath) {
-            return $response;
+            return $this->offSiteRedirectAsJson($request, $response);
         }
 
         return response()->json([
@@ -40,5 +36,40 @@ class JsonPlanRequired
             'message' => __('You need an active plan to publish. Choose a plan under "My plan", or save as draft.'),
             'plan_url' => route('user.plan'),
         ], 402);
+    }
+
+    /**
+     * Vendor actions (publish/hide, delete, restore…) end with redirect()->back(). For the React
+     * app "back" is its own origin, so fetch follows a cross-origin redirect and fails with
+     * "Failed to fetch". Answer those with the flashed message as JSON instead.
+     */
+    protected function offSiteRedirectAsJson(Request $request, RedirectResponse $response)
+    {
+        if (!$request->is('user/*')) {
+            return $response;
+        }
+        $targetHost = parse_url($response->getTargetUrl(), PHP_URL_HOST);
+        if (!$targetHost || strcasecmp($targetHost, $request->getHost()) === 0) {
+            return $response;
+        }
+
+        $session = $request->hasSession() ? $request->session() : null;
+        $error = null;
+        foreach (['error', 'danger', 'warning'] as $key) {
+            if ($session && $session->has($key)) {
+                $error = $session->pull($key);
+                break;
+            }
+        }
+        if ($error !== null) {
+            return response()->json(['status' => 0, 'message' => (string) $error], 422);
+        }
+
+        $message = $session ? $session->pull('success') : null;
+
+        return response()->json([
+            'status'  => 1,
+            'message' => (string) ($message ?: __('Update success!')),
+        ]);
     }
 }

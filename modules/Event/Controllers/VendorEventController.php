@@ -190,6 +190,7 @@ class VendorEventController extends FrontendController
 
         $row->fillByAttr($dataKeys,$request->input());
 
+        \App\Support\VendorServiceStatus::apply($row, $request, 'event_vendor_create_service_must_approved_by_admin');
         if(!auth()->user()->checkUserPlan() and $row->status == "publish") {
             return redirect(route('user.plan'));
         }

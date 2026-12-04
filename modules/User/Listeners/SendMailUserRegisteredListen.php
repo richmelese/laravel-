@@ -46,8 +46,15 @@
                 app()->setLocale($event->user->locale);
             }
 
-            if (!empty(setting_item('enable_mail_user_registered'))) {
+            // On unless the admin switched it off in Settings -> User.
+            if (!empty(setting_item('enable_mail_user_registered', '1'))) {
                 $body = $this->replaceContentEmail($event, setting_item_with_lang('user_content_email_registered',app()->getLocale()));
+                if (empty(trim(strip_tags((string) $body)))) {
+                    $body = '<h1>'.e(__('Welcome!')).'</h1><p>'.e(__('Hello :name, thank you for signing up at :site.', [
+                        'name' => $event->user->first_name ?: $event->user->email,
+                        'site' => setting_item('site_title'),
+                    ])).'</p>'.(string) $this->buttonVerify($event);
+                }
                 try {
                     Mail::to($event->user->email)->send(new RegisteredEmail($event->user, $body, 'customer'));
                 } catch (Throwable $e) {

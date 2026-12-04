@@ -24,7 +24,18 @@
 
         public function build()
         {
-            $subject = $this->user->getDisplayName().' has registered.';
+            $default = $this->to_address === 'admin'
+                ? $this->user->getDisplayName().' has registered.'
+                : __('Welcome to :site', ['site' => setting_item('site_title')]);
+            $key = $this->to_address === 'admin' ? 'admin_subject_email_user_registered' : 'user_subject_email_registered';
+            $subject = setting_item_with_lang($key, app()->getLocale());
+            $subject = $subject
+                ? strip_tags(str_replace(
+                    ['[first_name]', '[last_name]', '[name]', '[email]', '[site_title]'],
+                    [$this->user->first_name, $this->user->last_name, $this->user->getDisplayName(), $this->user->email, setting_item('site_title')],
+                    $subject
+                ))
+                : $default;
             return $this->subject($subject)->view('User::emails.registered')->with([
                 'user'    => $this->user,
                 'content' => $this->content,
