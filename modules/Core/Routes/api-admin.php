@@ -69,6 +69,14 @@ Route::group(['prefix' => 'settings'], function () {
     Route::patch('/email', 'SettingsApiController@updateEmail')->name('api_admin.settings.email.patch');
     Route::post('/email/test', 'SettingsApiController@testEmail')->name('api_admin.settings.email.test');
     Route::get('/sms', 'SettingsApiController@sms')->name('api_admin.settings.sms');
+    Route::post('/sms/test', 'SettingsApiController@testSms')->name('api_admin.settings.sms.test');
+    Route::get('/wallet', 'SettingsApiController@wallet')->name('api_admin.settings.wallet');
+    Route::put('/wallet', 'SettingsApiController@updateWallet')->name('api_admin.settings.wallet.update');
+    Route::patch('/wallet', 'SettingsApiController@updateWallet')->name('api_admin.settings.wallet.patch');
+    Route::get('/ai', 'SettingsApiController@ai')->name('api_admin.settings.ai');
+    Route::put('/ai', 'SettingsApiController@updateAi')->name('api_admin.settings.ai.update');
+    Route::patch('/ai', 'SettingsApiController@updateAi')->name('api_admin.settings.ai.patch');
+    Route::get('/pages', 'SettingsApiController@pages')->name('api_admin.settings.pages');
     Route::put('/sms', 'SettingsApiController@updateSms')->name('api_admin.settings.sms.update');
     Route::patch('/sms', 'SettingsApiController@updateSms')->name('api_admin.settings.sms.patch');
     Route::get('/support', 'SettingsApiController@support')->name('api_admin.settings.support');

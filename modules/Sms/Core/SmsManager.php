@@ -49,8 +49,9 @@ class SmsManager extends Manager
      */
     public function getDefaultDriver()
     {
-	    $channel = setting_item('sms_driver');
+	    // Empty setting would make Manager::createDriver(null) crash; fall back to the log driver.
+	    $channel = setting_item('sms_driver') ?: 'log';
 	    Config::set('sms.default', $channel);
-	    return config('sms.default','');
+	    return $channel;
     }
 }

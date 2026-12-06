@@ -169,6 +169,24 @@ class Payment extends BaseModel
 
 
 
+    protected static function planAdminEmail()
+    {
+        return setting_item('admin_email') ?: config('mail.from.address');
+    }
+
+    /** Send a mailable without letting a mail/SMTP failure break the payment flow. */
+    protected static function safeSend($to, $mailable)
+    {
+        if (empty($to)) {
+            return;
+        }
+        try {
+            Mail::to($to)->send($mailable);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Plan payment email failed: ' . $e->getMessage());
+        }
+    }
+
     public function sendUpdatedPurchaseEmail(){
 
         switch ($this->object_model){
@@ -178,13 +196,13 @@ class Payment extends BaseModel
                     Mail::to($this->user->email)->send(new CreditPaymentEmail(false, $this, 'customer'));
             break;
             case "plan":
-                if (!empty(setting_item("plan_update_payment_admin_enable")) and !empty(setting_item("plan_update_payment_admin_subject")) and !empty(setting_item("plan_update_payment_admin_content"))) {
-                    Mail::to(setting_item('admin_email'))->send(new PlanPaymentEmail(false, $this, 'admin'));
+                if (!empty(setting_item("plan_update_payment_admin_enable")) and static::planAdminEmail()) {
+                    static::safeSend(static::planAdminEmail(), new PlanPaymentEmail(false, $this, 'admin'));
                 }
 
                 if ($this->user) {
-                    if (!empty(setting_item("plan_update_payment_user_enable")) and !empty(setting_item("plan_update_payment_user_subject")) and !empty(setting_item("plan_update_payment_user_content"))) {
-                        Mail::to($this->user->email)->send(new PlanPaymentEmail(false, $this, 'customer'));
+                    if (!empty(setting_item("plan_update_payment_user_enable"))) {
+                        static::safeSend($this->user->email, new PlanPaymentEmail(false, $this, 'customer'));
                     }
                 }
             break;
@@ -211,15 +229,15 @@ class Payment extends BaseModel
                     $user = $this->user;
                 }
 
-                if (!empty(setting_item("plan_new_payment_admin_enable")) and !empty(setting_item("plan_new_payment_admin_subject")) and !empty(setting_item("plan_new_payment_admin_content"))) {
-                    Mail::to(setting_item('admin_email'))->send(new PlanPaymentEmail(true, $this, 'admin'));
+                if (!empty(setting_item("plan_new_payment_admin_enable")) and static::planAdminEmail()) {
+                    static::safeSend(static::planAdminEmail(), new PlanPaymentEmail(true, $this, 'admin'));
                 }
 
 
                 if ($user) {
 
-                    if (!empty(setting_item("plan_new_payment_user_enable")) and !empty(setting_item("plan_new_payment_user_subject")) and !empty(setting_item("plan_new_payment_user_content"))) {
-                        Mail::to($user->email)->send(new PlanPaymentEmail(true, $this, 'customer'));
+                    if (!empty(setting_item("plan_new_payment_user_enable"))) {
+                        static::safeSend($user->email, new PlanPaymentEmail(true, $this, 'customer'));
                     }
                 }
             break;

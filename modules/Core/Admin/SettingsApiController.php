@@ -405,7 +405,97 @@ class SettingsApiController extends Controller
 
     public function sms(): JsonResponse
     {
-        return $this->respondSettingsGroup('sms');
+        $response = $this->respondSettingsGroup('sms');
+        if ($response->getStatusCode() !== 200) {
+            return $response;
+        }
+        $payload = $response->getData(true);
+        $payload['data']['options'] = [
+            'drivers' => \Modules\Sms\SettingClass::SMS_DRIVER,
+            'countries' => function_exists('get_country_lists') ? get_country_lists() : [],
+            'message_codes' => array_values(\Modules\Sms\Listeners\SendSmsBookingListen::CODE),
+        ];
+
+        return response()->json($payload);
+    }
+
+    /**
+     * POST /api-admin/settings/sms/test — send a test SMS with the saved driver settings.
+     * Body: { country: "US", to: "2019480710", message: "..." }
+     */
+    public function testSms(Request $request): JsonResponse
+    {
+        if ($permission = $this->checkPermission()) {
+            return $permission;
+        }
+        $request->validate([
+            'to' => 'required|string',
+            'message' => 'required|string',
+            'country' => 'required|string',
+        ]);
+        try {
+            $to = (string) new \Propaganistas\LaravelPhone\PhoneNumber($request->input('to'), $request->input('country'));
+            \Modules\Sms\Core\Facade\Sms::to($to)->content($request->input('message'))->send();
+        } catch (\Throwable $e) {
+            return response()->json(['message' => $e->getMessage(), 'sent' => false], 422);
+        }
+        $driver = setting_item('sms_driver') ?: 'log';
+
+        return response()->json([
+            'message' => $driver === 'log'
+                ? __('SMS driver is "log": the message was written to the log file, not sent to a phone.')
+                : __('Test SMS sent to :to', ['to' => $to]),
+            'sent' => $driver !== 'log',
+            'driver' => $driver,
+        ]);
+    }
+
+    public function wallet(): JsonResponse
+    {
+        $response = $this->respondSettingsGroup('wallet');
+        if ($response->getStatusCode() !== 200) {
+            return $response;
+        }
+        $payload = $response->getData(true);
+        $payload['data']['options'] = [
+            'email_codes' => array_values(\Modules\User\Emails\CreditPaymentEmail::CODE),
+        ];
+
+        return response()->json($payload);
+    }
+
+    public function updateWallet(Request $request): JsonResponse
+    {
+        return $this->updateSettingsGroup($request, 'wallet');
+    }
+
+    public function ai(): JsonResponse
+    {
+        return $this->respondSettingsGroup('ai');
+    }
+
+    public function updateAi(Request $request): JsonResponse
+    {
+        return $this->updateSettingsGroup($request, 'ai');
+    }
+
+    /**
+     * GET /api-admin/settings/pages — published CMS pages for "Terms & Conditions" style selects.
+     */
+    public function pages(Request $request): JsonResponse
+    {
+        if ($permission = $this->checkPermission()) {
+            return $permission;
+        }
+        $query = \Modules\Page\Models\Page::query()->select('id', 'title', 'slug', 'status');
+        if ($q = trim((string) $request->query('q', ''))) {
+            $query->where('title', 'like', '%' . $q . '%');
+        }
+        $rows = $query->orderBy('title')->limit(500)->get()->map(function ($p) {
+            return ['id' => $p->id, 'title' => $p->title, 'slug' => $p->slug, 'status' => $p->status];
+        });
+
+        return response()->json(['data' => $rows]);
     }
 
     public function updateSms(Request $request): JsonResponse
