@@ -307,6 +307,7 @@ class BoatController extends AdminController
             }
             return redirect()->back()->with('danger',__("DEMO MODE: can not add data"));
         }
+        \App\Support\ListingNumericRules::validate($request, 'boat');
 
         $request->validate([
             'video'=>'nullable|url'

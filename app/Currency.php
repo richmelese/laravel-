@@ -90,6 +90,15 @@ class Currency
 
         if (!empty($currency)) {
 
+            // Letter-code symbols (e.g. "ETB") need a space: "ETB 60.300", not "ETB60.300".
+            if (ctype_alpha((string) $currency['symbol'])) {
+                if ($currency_format === 'left') {
+                    $currency_format = 'left_space';
+                } elseif ($currency_format !== 'left_space') {
+                    $currency_format = 'right_space';
+                }
+            }
+
             switch ($currency_format) {
                 case "right_space";
                     return $s . ' ' . $currency['symbol'];
@@ -312,7 +321,7 @@ class Currency
         'DZD' => '&#1583;&#1580;',
         // ?
         'EGP' => 'E&#163;',
-        'ETB' => '&#66;&#114;',
+        'ETB' => 'ETB',
         'EUR' => '&#8364;',
         'FJD' => '&#36;',
         'FKP' => '&#163;',

@@ -272,6 +272,7 @@ class SpaceController extends AdminController
             if ($this->isApiRequest($request)) return response()->json(['message' => __('DEMO MODE: can not add data')], 403);
             return redirect()->back()->with('danger', __("DEMO MODE: can not add data"));
         }
+        \App\Support\ListingNumericRules::validate($request, 'space');
         $request->validate([
             'video' => 'nullable|url'
         ]);

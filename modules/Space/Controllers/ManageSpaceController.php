@@ -139,6 +139,7 @@ class ManageSpaceController extends FrontendController
         if(is_demo_mode()){
             return redirect()->back()->with('danger',__("DEMO MODE: can not add data"));
         }
+        \App\Support\ListingNumericRules::validate($request, 'space');
         $request->validate([
             'video'=>'nullable|url'
         ]);

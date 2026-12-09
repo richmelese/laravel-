@@ -214,5 +214,5 @@ $lang_local = app()->getLocale();
     </table>
 </div>
 <div class="text-center mt20">
-    <a href="{{ route("user.booking_history") }}" target="_blank" class="btn btn-primary manage-booking-btn">{{__('Manage Bookings')}}</a>
+    <a href="{{ rtrim(config('app.frontend_url', url('/')), '/') }}/" target="_blank" class="btn btn-primary manage-booking-btn">{{__('Manage Bookings')}}</a>
 </div>
