@@ -73,7 +73,7 @@
                                         </span>
                                             <span class="setting-item-info">
                                             <span class="setting-item-title">{{__("Updater")}}</span>
-                                            <span class="setting-item-desc">{{__("Updater Booking Core")}}</span>
+                                            <span class="setting-item-desc">{{__("Updater Tonetor")}}</span>
                                         </span>
                                         </a>
                                     </div>
@@ -87,7 +87,7 @@
                                         </span>
                                             <span class="setting-item-info">
                                             <span class="setting-item-title">{{__("Clear Cache")}}</span>
-                                            <span class="setting-item-desc">{{__("Clear Cache for Booking Core")}}</span>
+                                            <span class="setting-item-desc">{{__("Clear Cache for Tonetor")}}</span>
                                         </span>
                                         </a>
                                     </div>

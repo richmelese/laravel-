@@ -155,6 +155,7 @@ class AppServiceProvider extends ServiceProvider
         if (!empty(setting_item('email_from_name'))) {
             Config::set('mail.from.name', setting_item('email_from_name'));
         }
+        $this->replaceDemoBrand();
 
         // Pusher
         if (!empty(setting_item('broadcast_driver'))) {
@@ -299,6 +300,26 @@ class AppServiceProvider extends ServiceProvider
                 array_shift($segments);
                 return redirect()->to(implode('/', $segments))->send();
             }
+        }
+    }
+
+    /**
+     * Never show the demo "Booking Core" brand: when the server's .env still has
+     * APP_NAME=BookingCore / MAIL_FROM_NAME="Booking Core", use the site title (or Tonetor).
+     */
+    protected function replaceDemoBrand(): void
+    {
+        $isDemo = fn ($v) => is_string($v) && preg_match('/booking\s*core/i', $v);
+        $brand = setting_item('site_title');
+        if (empty($brand) || $isDemo($brand)) {
+            $brand = 'Tonetor';
+        }
+        if ($isDemo(config('app.name'))) {
+            Config::set('app.name', $brand);
+        }
+        $fromName = config('mail.from.name');
+        if (empty($fromName) || $isDemo($fromName)) {
+            Config::set('mail.from.name', $brand);
         }
     }
 }

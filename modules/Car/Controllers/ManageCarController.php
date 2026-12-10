@@ -233,7 +233,9 @@ class ManageCarController extends FrontendController
             'service_fee',
             'min_day_before_booking',
             'min_day_stays',
-            'ical_import_url'
+            'ical_import_url',
+            'pickup_locations',
+            'dropoff_locations',
         ];
 
         $row->fillByAttr($dataKeys,$request->input());

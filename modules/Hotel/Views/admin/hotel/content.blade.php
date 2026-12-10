@@ -56,7 +56,7 @@
                 <div class="col-md-6">
                     <div class="form-group">
                         <label>{{__("Hotel Website")}}</label>
-                        <input type="text" value="{{$row->website}}" placeholder="{{__("https://bookingcore.co")}}" name="website" class="form-control">
+                        <input type="text" value="{{$row->website}}" placeholder="https://tonetor.com" name="website" class="form-control">
                     </div>
                 </div>
             </div>

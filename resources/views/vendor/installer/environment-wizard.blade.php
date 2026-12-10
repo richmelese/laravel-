@@ -25,7 +25,7 @@
                     <label for="app_name">
                         {{ __('Site Name') }}
                     </label>
-                    <input type="text" name="app_name" id="app_name" value="Booking Core"
+                    <input type="text" name="app_name" id="app_name" value="Tonetor"
                         placeholder="{{ trans('installer_messages.environment.wizard.form.app_name_placeholder') }}" />
                     @if ($errors->has('app_name'))
                         <span class="error-block">

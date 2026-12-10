@@ -309,7 +309,9 @@ class CarController extends AdminController
             'buyer_fee_type',
             'min_day_before_booking',
             'min_day_stays',
-            'ical_import_url'
+            'ical_import_url',
+            'pickup_locations',
+            'dropoff_locations',
         ];
         if ($this->hasPermission('car_manage_others')) {
             $dataKeys[] = 'author_id';

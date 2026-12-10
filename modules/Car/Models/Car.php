@@ -52,7 +52,45 @@ class Car extends Bookable
         'service_fee'  => 'array',
         'price' => 'float',
         'sale_price' => 'float',
+        'pickup_locations' => 'array',
+        'dropoff_locations' => 'array',
     ];
+
+    /** Accepts an array or one-place-per-line text; stores a clean, unique list. */
+    public static function normalizeLocationList($value): ?array
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            $value = is_array($decoded) ? $decoded : preg_split('/\r\n|\r|\n/', $value);
+        }
+        if (! is_array($value)) {
+            return null;
+        }
+        $out = [];
+        foreach ($value as $item) {
+            $item = trim(strip_tags((string) (is_array($item) ? ($item['name'] ?? $item['title'] ?? '') : $item)));
+            if ($item !== '' && ! in_array($item, $out, true)) {
+                $out[] = mb_substr($item, 0, 255);
+            }
+        }
+
+        return $out ?: null;
+    }
+
+    public function setPickupLocationsAttribute($value): void
+    {
+        $list = static::normalizeLocationList($value);
+        $this->attributes['pickup_locations'] = $list ? json_encode($list, JSON_UNESCAPED_UNICODE) : null;
+    }
+
+    public function setDropoffLocationsAttribute($value): void
+    {
+        $list = static::normalizeLocationList($value);
+        $this->attributes['dropoff_locations'] = $list ? json_encode($list, JSON_UNESCAPED_UNICODE) : null;
+    }
     /**
      * @var Booking
      */
@@ -332,6 +370,15 @@ class Car extends Bookable
             'start_date' => 'required|date_format:Y-m-d',
             'end_date' => 'required|date_format:Y-m-d'
         ];
+        // When the owner listed pick-up / drop-off places, the customer must pick one of them.
+        $pickups = $this->pickup_locations ?: [];
+        $dropoffs = $this->dropoff_locations ?: [];
+        if ($pickups) {
+            $rules['pick_up'] = ['required', \Illuminate\Validation\Rule::in($pickups)];
+        }
+        if ($dropoffs) {
+            $rules['drop_off'] = ['required', \Illuminate\Validation\Rule::in($dropoffs)];
+        }
 
         // Validation
         if (!empty($rules)) {
@@ -978,6 +1025,8 @@ class Car extends Bookable
             $data['review_stats'] = $this->getReviewStats();
             $data['review_lists'] = $this->getReviewList();
             $data['faqs'] = $this->faqs;
+            $data['pickup_locations'] = $this->pickup_locations ?: [];
+            $data['dropoff_locations'] = $this->dropoff_locations ?: [];
             $data['is_instant'] = $this->is_instant;
             $data['number'] = $this->number;
             $data['discount_by_days'] = $this->discount_by_days;
