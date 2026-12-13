@@ -447,6 +447,8 @@ class AuthController extends Controller
             : [];
         // Vendor = built-in vendor role or any custom role with the vendor (not admin) dashboard.
         $user['is_vendor'] = $user->isVendorUser();
+        $user['role_code'] = optional($user->role)->code;
+        $user['role_name'] = optional($user->role)->name;
 
         if(!empty($user['avatar_id'])){
             $user['avatar_url'] = get_file_url($user['avatar_id'],'full');

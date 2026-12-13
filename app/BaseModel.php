@@ -254,11 +254,30 @@ class BaseModel extends Model
         return with(new static)->table;
     }
 
+    /**
+     * Published listings are public. Unpublished ones (pending review, draft) may only be previewed
+     * by their own vendor or by staff who can open the admin dashboard (to review before approval).
+     * Works for session logins and for SPA Bearer tokens (Sanctum) on public API routes.
+     */
     public function hasPermissionDetailView(){
         if($this->status == "publish"){
             return true;
         }
-        if(Auth::id() and $this->author_id == Auth::id() and Auth::user()->hasPermission('dashboard_vendor_access')){
+        $user = Auth::user();
+        if (!$user) {
+            try {
+                $user = auth('sanctum')->user();
+            } catch (\Throwable $e) {
+                $user = null;
+            }
+        }
+        if (!$user) {
+            return false;
+        }
+        if ($user->hasPermission('dashboard_access')) {
+            return true;
+        }
+        if ($this->author_id == $user->id and $user->hasPermission('dashboard_vendor_access')) {
             return true;
         }
         return false;

@@ -542,12 +542,15 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function isVendorUser(): bool
     {
-        if ((int) $this->role_id === 2) {
-            return true;
-        }
+        // Decide by the role itself, never by a fixed id: role ids differ between installs.
         $code = strtolower((string) optional($this->role)->code);
         if ($code === 'vendor') {
             return true;
+        }
+        // Customers become vendors only after an admin approves their upgrade request
+        // (which switches their role), whatever permissions the customer role was given.
+        if ($code === 'customer' || $code === 'administrator') {
+            return false;
         }
 
         return $this->hasPermission('dashboard_vendor_access') && !$this->hasPermission('dashboard_access');
