@@ -27,6 +27,7 @@
                         'vendor_payout_methods',
                         'vendor_payout_booking_status',
                         'vendor_term_conditions',
+                        'vendor_onboarding_video',
                         'disable_payout',
 
                         'enable_mail_vendor_registered',

@@ -114,6 +114,8 @@ class BookingController extends \Modules\Booking\Controllers\BookingController
                 'currency_main' => \App\Currency::getCurrent('currency_main'),
                 'currency' => $this->getCurrency(),
                 'social_login' => $socialLogins,
+                // Become a Vendor page video (Admin > Vendor Settings), TOUR-001.
+                'vendor_onboarding_video' => (string) setting_item('vendor_onboarding_video', ''),
             ];
             $all_service = get_bookable_services();
             foreach ($all_service as $key => $class) {

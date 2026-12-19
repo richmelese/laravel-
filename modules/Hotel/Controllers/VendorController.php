@@ -69,9 +69,15 @@ class VendorController extends FrontendController
         }
         $perPage = min(max((int) $request->query('per_page', 20), 1), 100);
         $rows = $query->paginate($perPage);
+        // Cards need a thumbnail, also for listings that are still pending review.
+        $items = collect($rows->items())->map(function ($hotel) {
+            return array_merge($hotel->toArray(), [
+                'image_url' => $hotel->image_id ? get_file_url($hotel->image_id, 'thumb') : null,
+            ]);
+        })->values();
 
         return response()->json([
-            'data' => $rows->items(),
+            'data' => $items,
             'meta' => [
                 'current_page' => $rows->currentPage(),
                 'per_page'     => $rows->perPage(),
@@ -101,7 +107,11 @@ class VendorController extends FrontendController
         $user_id = Auth::id();
         $list_hotel = $this->hotelClass::where("author_id", $user_id)->orderBy('id', 'desc');
         if ($this->wantsApiResponse($request)) {
-            return $this->listJson($request, $list_hotel);
+            $status = trim((string) $request->query('status', ''));
+            if (in_array($status, ['publish', 'pending', 'draft'], true)) {
+                $list_hotel->where('status', $status);
+            }
+            return $this->listJson($request, $list_hotel->with(['location:id,name']));
         }
         $data = [
             'rows' => $list_hotel->paginate(5),
@@ -370,7 +380,8 @@ class VendorController extends FrontendController
                 break;
             case "make-publish":
                 $this->checkPermission('hotel_update');
-                $query->status = "publish";
+                // Publishing goes through admin approval when the site requires it.
+                $query->status = $this->publishStatusFor($query);
                 if(!auth()->user()->checkUserPlan()) {
                     return redirect(route('user.plan'));
                 }
@@ -385,6 +396,91 @@ class VendorController extends FrontendController
         event(new UpdatedServiceEvent($query));
 
         return redirect()->back()->with('success', __('Update success!'));
+    }
+
+    /** Status a vendor's "publish" request results in: pending while admin approval is required. */
+    protected function publishStatusFor($hotel): string
+    {
+        if ($hotel->status === 'publish') {
+            return 'publish';
+        }
+
+        return setting_item('hotel_vendor_create_service_must_approved_by_admin', 0) ? 'pending' : 'publish';
+    }
+
+    /**
+     * `POST user/hotel/action/{id}` (JSON) — list actions for the SPA: clone, delete,
+     * permanently_delete, restore, make-publish, make-hide. Only the vendor's own hotels.
+     * The older GET links require signed URLs, which the SPA cannot produce.
+     */
+    public function apiAction(Request $request, $id)
+    {
+        $action = (string) $request->input('action', '');
+        $hotel = $this->hotelClass::withTrashed()->where('author_id', Auth::id())->where('id', (int) $id)->first();
+        if (!$hotel) {
+            return response()->json(['status' => false, 'message' => __('Hotel not found!')], 404);
+        }
+        $deny = fn () => response()->json(['status' => false, 'message' => __("You don't have permission to do this.")], 403);
+        $user = Auth::user();
+
+        switch ($action) {
+            case 'clone':
+                if (!$user->hasPermission('hotel_create')) return $deny();
+                if ($hotel->trashed()) {
+                    return response()->json(['status' => false, 'message' => __('Restore the hotel before cloning it.')], 422);
+                }
+                $clone = $hotel->saveCloneByID($hotel->id);
+                if ($clone) {
+                    // Report the new draft, not the source listing.
+                    $hotel = $clone;
+                }
+                $message = __('Hotel cloned as a draft. Publish it when ready — it goes to admin review when approval is required.');
+                break;
+            case 'delete':
+                if (!$user->hasPermission('hotel_delete')) return $deny();
+                if (!$hotel->trashed()) {
+                    $hotel->delete();
+                }
+                $message = __('Hotel moved to Recovery.');
+                break;
+            case 'permanently_delete':
+                if (!$user->hasPermission('hotel_delete')) return $deny();
+                $hotel->forceDelete();
+                return response()->json(['status' => true, 'message' => __('Hotel deleted permanently.')]);
+            case 'restore':
+                if (!$user->hasPermission('hotel_delete')) return $deny();
+                if ($hotel->trashed()) {
+                    $hotel->restore();
+                }
+                $message = __('Hotel restored.');
+                break;
+            case 'make-publish':
+                if (!$user->hasPermission('hotel_update')) return $deny();
+                if ($hotel->trashed()) {
+                    return response()->json(['status' => false, 'message' => __('Restore the hotel first.')], 422);
+                }
+                if (!$user->checkUserPlan()) {
+                    return response()->json(['status' => false, 'message' => __('Your plan does not allow publishing. Please check My Plan.')], 402);
+                }
+                $hotel->status = $this->publishStatusFor($hotel);
+                $hotel->save();
+                $message = $hotel->status === 'pending'
+                    ? __('Sent for admin approval. It goes live once approved.')
+                    : __('Hotel published.');
+                break;
+            case 'make-hide':
+                if (!$user->hasPermission('hotel_update')) return $deny();
+                $hotel->status = 'draft';
+                $hotel->save();
+                $message = __('Hotel hidden (draft).');
+                break;
+            default:
+                return response()->json(['status' => false, 'message' => __('Please select an action!')], 422);
+        }
+
+        event(new UpdatedServiceEvent($hotel));
+
+        return response()->json(['status' => true, 'message' => $message, 'data' => ['id' => $hotel->id, 'status' => $hotel->status]]);
     }
 
     public function bookingReportBulkEdit($booking_id , Request $request){

@@ -224,6 +224,22 @@ class RoomController extends AdminController
             $row = new $this->roomClass();
             $row->status = "publish";
         }
+        // Same whole-number rules as the vendor room form (TBP-007).
+        if (!$request->input('lang') or is_default_lang($request->input('lang'))) {
+            \Modules\Hotel\Controllers\VendorRoomController::normalizeCounts($request);
+            $validator = \Illuminate\Support\Facades\Validator::make(
+                $request->all(),
+                \Modules\Hotel\Controllers\VendorRoomController::roomRules(),
+                \Modules\Hotel\Controllers\VendorRoomController::roomMessages(),
+                ['number' => __('number of room'), 'min_day_stays' => __('minimum stay')]
+            );
+            if ($validator->fails()) {
+                if ($this->isApiRequest($request)) {
+                    return response()->json(['status' => false, 'message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422);
+                }
+                return redirect()->back()->withErrors($validator)->withInput();
+            }
+        }
         $dataKeys = [
             'title',
             'content',
@@ -240,6 +256,11 @@ class RoomController extends AdminController
         ];
 
         $row->fillByAttr($dataKeys,$request->input());
+        foreach (['number', 'beds', 'adults', 'children', 'min_day_stays'] as $k) {
+            if ($row->{$k} !== null && $row->{$k} !== '') {
+                $row->{$k} = (int) $row->{$k};
+            }
+        }
 	    $row->ical_import_url  = $request->ical_import_url;
 
         if($id<0){

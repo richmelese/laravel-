@@ -52,7 +52,9 @@ class AvailabilityController extends FrontendController{
         $hotel = $this->hotelClass::find($hotel_id);
         if(empty($hotel)) return false;
 
-        if(!$this->hasPermission('hotel_update') and $hotel->author_id != Auth::id()){
+        // Own hotels only, unless the role may manage other vendors' hotels.
+        // (Every vendor holds hotel_update, so that permission must not grant access to others' hotels.)
+        if($hotel->author_id != Auth::id() and !$this->hasPermission('hotel_manage_others')){
             return false;
         }
 

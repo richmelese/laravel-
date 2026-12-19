@@ -14,6 +14,7 @@ Route::group(['prefix'=>'user/'.config('hotel.hotel_route_prefix'),'middleware' 
     Route::get('/edit/{id}','VendorController@edit')->name('hotel.vendor.edit');
     Route::get('/del/{id}', 'VendorController@delete')->name('hotel.vendor.delete')->middleware(['signed']);
     Route::post('/store/{id}','VendorController@store')->name('hotel.vendor.store');
+    Route::post('/action/{id}','VendorController@apiAction')->name('hotel.vendor.api_action');
     Route::get('bulkEdit/{id}', 'VendorController@bulkEdithotel')->name("hotel.vendor.bulk_edit")->middleware(['signed']);
     Route::get('/booking-report/bulkEdit/{id}','VendorController@bookingReportBulkEdit')->name("hotel.vendor.booking_report.bulk_edit");
     Route::group(['prefix'=>'availability'],function(){

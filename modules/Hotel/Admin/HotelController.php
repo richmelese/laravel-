@@ -165,8 +165,30 @@ class HotelController extends AdminController
         } else {
             $query->where('author_id', Auth::id());
         }
+        // Advanced search (TBP-009): location (incl. its child locations) and featured.
+        if (!empty($location_id = (int) $request->input('location_id'))) {
+            $location = \Modules\Location\Models\Location::find($location_id);
+            if ($location) {
+                $ids = \Modules\Location\Models\Location::where('_lft', '>=', $location->_lft)
+                    ->where('_rgt', '<=', $location->_rgt)->pluck('id')->all();
+                $query->whereIn('location_id', $ids ?: [$location_id]);
+            } else {
+                $query->where('location_id', $location_id);
+            }
+        }
+        $featured = $request->input('is_featured');
+        if ($featured !== null && $featured !== '' && in_array((string) $featured, ['0', '1'], true)) {
+            if ((string) $featured === '1') {
+                $query->where('is_featured', 1);
+            } else {
+                $query->where(function ($q) {
+                    $q->whereNull('is_featured')->orWhere('is_featured', 0);
+                });
+            }
+        }
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 200);
         $data = [
-            'rows'               => $query->with(['author'])->paginate(20),
+            'rows'               => $query->with(['author', 'location:id,name'])->paginate($perPage),
             'hotel_manage_others' => $this->hasPermission('hotel_manage_others'),
             'recovery'           => 1,
             'breadcrumbs'        => [

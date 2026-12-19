@@ -802,6 +802,8 @@ class Hotel extends Bookable
         foreach ($old->rooms as $room) {
             $room->saveClone($new->id);
         }
+
+        return $new;
     }
 
     public static function getServiceIconFeatured()
@@ -846,6 +848,9 @@ class Hotel extends Bookable
                     'id'              => $room->id,
                     'title'           => $translation->title,
                     'price'           => $price ?? 0,
+                    // `price` is the total for the searched stay; expose nights + nightly rate too.
+                    'nights'          => (int) $nights,
+                    'price_per_night' => round(((float) ($price ?? 0)) / max(1, (int) $nights), 2),
                     'size'            => $room->size,
                     'size_html'       => $room->size ? size_unit_format($room->size) : '',
                     'beds_html'       => $room->beds ? 'x' . $room->beds : '',
